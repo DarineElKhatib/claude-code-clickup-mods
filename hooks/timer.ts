@@ -10,14 +10,18 @@ export const toTimer = (body: string): Timer | null => {
   return { task: data.task?.name || data.description || 'no task', start }
 }
 
-export const statusText = (timer: Timer | null, now: number, isOffTask = false): string => {
+/** What the judge last said of the prompts: on the timed task, off it, or nothing yet. */
+export type Verdict = 'on' | 'off' | undefined
+
+export const statusText = (timer: Timer | null, now: number, verdict?: Verdict): string => {
   if (!timer) return '⏱ no ClickUp timer running'
   const minutes = Math.max(0, Math.floor((now - timer.start) / 60_000))
   const line = `${timer.task} · ${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
-  return isOffTask ? `(｡•́︿•̀｡) ${line} · is this what you are working on?` : `⏱ ${line}`
+  if (verdict === 'off') return `(｡•́︿•̀｡) ${line} · is this what you are working on?`
+  return `${verdict === 'on' ? '(｡◕‿◕｡)' : '(｡•_•｡)'} ${line}`
 }
 
-/** The judge's answers; only the middle one makes the face sad. */
+/** The judge's answers: a happy face, a sad one, and the face left as it was. */
 export const VERDICTS = ['on the timed task', 'on something else', 'cannot tell'] as const
 
 /** What the judge reads: the timed task, the folder worked in and the person's latest prompts, each cut short. */

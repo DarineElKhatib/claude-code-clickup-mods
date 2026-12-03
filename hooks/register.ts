@@ -1,19 +1,19 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { judgeText, statusText, toTimer, toWorkspaceId, VERDICTS } from './timer'
-import type { Timer } from './timer'
+import type { Timer, Verdict } from './timer'
 
 const API = 'https://api.clickup.com/api/v2/team'
 
 let poll: { cancel: () => void } | null = null
 let workspaceId: string | undefined
 let timer: Timer | null = null
-let isOffTask = false
+let verdict: Verdict
 let prompts: string[] = []
 let folder = ''
 let hasToldFailure = false
 
-const show = async ($: EngineInterface) => $.ui.status(statusText(timer, await $.clock.now(), isOffTask))
+const show = async ($: EngineInterface) => $.ui.status(statusText(timer, await $.clock.now(), verdict))
 
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
@@ -30,7 +30,7 @@ export const register: Register = (on, options) => {
         if (res === teams) return $.ui.status('⏱ ClickUp: this token sees no workspace')
         const now = toTimer(res.text)
         // Another task, or none: the old verdict says nothing about it.
-        if (now?.task !== timer?.task) isOffTask = false
+        if (now?.task !== timer?.task) verdict = undefined
         timer = now
         await show($)
       } catch {
@@ -53,10 +53,10 @@ export const register: Register = (on, options) => {
       if (judged)
         void $.model
           .classify(judgeText(judged.task, folder, prompts), VERDICTS)
-          .then(verdict => {
+          .then(said => {
             // "cannot tell", or a timer that changed meanwhile, keeps the face as it was.
-            if (timer?.task !== judged.task || verdict === undefined || verdict === VERDICTS[2]) return
-            isOffTask = verdict === VERDICTS[1]
+            if (timer?.task !== judged.task || said === undefined || said === VERDICTS[2]) return
+            verdict = said === VERDICTS[1] ? 'off' : 'on'
             return show($)
           })
           .catch((error: unknown) => {

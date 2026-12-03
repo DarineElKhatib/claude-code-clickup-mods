@@ -14,14 +14,15 @@ describe('clickup-timer', () => {
 
   test('the line names the task and the time on it', async () => {
     const timer = { task: 'Fix login', start: START }
-    expect(statusText(timer, START + 59_000)).toBe('⏱ Fix login · 0h 00m')
-    expect(statusText(timer, START + 83 * 60_000)).toBe('⏱ Fix login · 1h 23m')
+    expect(statusText(timer, START + 59_000)).toBe('(｡•_•｡) Fix login · 0h 00m')
+    expect(statusText(timer, START + 83 * 60_000)).toBe('(｡•_•｡) Fix login · 1h 23m')
+    expect(statusText(timer, START + 83 * 60_000, 'on')).toBe('(｡◕‿◕｡) Fix login · 1h 23m')
     // A clock behind ClickUp's never shows a negative time.
-    expect(statusText(timer, START - 5_000)).toBe('⏱ Fix login · 0h 00m')
+    expect(statusText(timer, START - 5_000)).toBe('(｡•_•｡) Fix login · 0h 00m')
     expect(statusText(null, START)).toBe('⏱ no ClickUp timer running')
-    expect(statusText(timer, START + 83 * 60_000, true)).toBe('(｡•́︿•̀｡) Fix login · 1h 23m · is this what you are working on?')
+    expect(statusText(timer, START + 83 * 60_000, 'off')).toBe('(｡•́︿•̀｡) Fix login · 1h 23m · is this what you are working on?')
     // No timer, nothing to be off.
-    expect(statusText(null, START, true)).toBe('⏱ no ClickUp timer running')
+    expect(statusText(null, START, 'off')).toBe('⏱ no ClickUp timer running')
   })
 
   test('the judge reads the task and the latest prompts, cut short', async () => {
@@ -72,7 +73,8 @@ describe('clickup-timer', () => {
         { url: 'https://api.clickup.com/api/v2/team', token: 'pk_test' },
         { url: 'https://api.clickup.com/api/v2/team/42/time_entries/current', token: 'pk_test' },
       ])
-      expect(shown).toEqual(['⏱ Fix login · 1h 23m'])
+      // Nothing judged yet: the neutral face.
+      expect(shown).toEqual(['(｡•_•｡) Fix login · 1h 23m'])
 
       const typed = { wait: false, origin: { kind: 'composer' } } as const
       settled = line()
@@ -84,7 +86,7 @@ describe('clickup-timer', () => {
       await $.prompt.submit({ ...typed, text: '/reload-plugins', command: { name: 'reload-plugins', args: '' } })
       await $.prompt.submit({ ...typed, text: 'the login redirect loops' })
       await settled
-      expect(shown[2]).toBe('⏱ Fix login · 1h 23m')
+      expect(shown[2]).toBe('(｡◕‿◕｡) Fix login · 1h 23m')
       // The slash command was not judged, and is not among the prompts the judge read.
       expect(judged.length).toBe(2)
       expect(judged[1]).toContain('"shop-api"')

@@ -3,19 +3,20 @@
 A line under the prompt with the ClickUp task you are tracking time on, and for how long.
 
 ```
-⏱ Fix login redirect · 1h 23m
+(｡•_•｡) Fix login redirect · 1h 23m
 ```
 
-With no timer running it says so, which is the reminder to start one:
+The face is the mod's opinion of whether what you ask Claude looks like that task. It starts neutral, turns happy when your prompts match the task, and sad when they look like other work:
+
+```
+(｡◕‿◕｡) Fix login redirect · 1h 23m
+(｡•́︿•̀｡) Fix login redirect · 1h 23m · is this what you are working on?
+```
+
+With no timer running there is nothing to judge, and the line says so, which is the reminder to start one:
 
 ```
 ⏱ no ClickUp timer running
-```
-
-When what you ask Claude does not look like the task you are timing, the line turns sad:
-
-```
-(｡•́︿•̀｡) Fix login redirect · 1h 23m · is this what you are working on?
 ```
 
 Each prompt you type while a timer runs is judged by Claude's small fast model against the task's name, together with your two prompts before it and the name of the folder you are working in. That is one short model call per prompt, counted in the session's cost; with no timer running nothing is judged. It is a guess from the task's name alone, so a vague task name gets vague verdicts, and a "cannot tell" leaves the face as it was.

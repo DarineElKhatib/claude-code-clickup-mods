@@ -1,7 +1,7 @@
 {
   "name": "clickup-timer",
   "version": "0.1.0",
-  "description": "Shows the ClickUp task you are tracking time on, and for how long, under the prompt, with a sad face when your prompts look like other work",
+  "description": "Shows the ClickUp task you are tracking time on, and for how long, under the prompt, with a face that is happy while your prompts match the task and sad when they look like other work",
   "license": "MIT",
   "author": {
     "name": "DarineElKhatib"
