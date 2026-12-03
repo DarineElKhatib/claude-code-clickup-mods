@@ -1,0 +1,21 @@
+{
+  "name": "clickup-timer",
+  "version": "0.1.0",
+  "description": "Shows the ClickUp task you are tracking time on, and for how long, under the prompt, with a sad face when your prompts look like other work",
+  "license": "MIT",
+  "author": {
+    "name": "DarineElKhatib"
+  },
+  "homepage": "https://github.com/DarineElKhatib/claude-code-pink-mods/tree/main/clickup-timer",
+  "repository": "https://github.com/DarineElKhatib/claude-code-pink-mods",
+  "displayName": "ClickUp Timer",
+  "userConfig": {
+    "apiToken": {
+      "type": "string",
+      "title": "ClickUp API token",
+      "description": "Your personal token (pk_...), from ClickUp: avatar > Settings > Apps > API Token",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
