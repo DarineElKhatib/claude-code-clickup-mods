@@ -21,6 +21,9 @@ describe('clickup-timer', () => {
     expect(statusText(timer, START - 5_000)).toBe('(｡•_•｡) Fix login · 0h 00m')
     expect(statusText(null, START)).toBe('⏱ no ClickUp timer running')
     expect(statusText(timer, START + 83 * 60_000, 'off')).toBe('(｡•́︿•̀｡) Fix login · 1h 23m · is this what you are working on?')
+    // Eight hours on one timer reads as forgotten, whatever the judge said.
+    expect(statusText(timer, START + 8 * 60 * 60_000 - 1)).toBe('(｡•_•｡) Fix login · 7h 59m')
+    expect(statusText(timer, START + 8 * 60 * 60_000, 'on')).toBe('(｡•́︿•̀｡) Fix login · 8h 00m · did you forget to stop it?')
     // No timer, nothing to be off.
     expect(statusText(null, START, 'off')).toBe('⏱ no ClickUp timer running')
   })

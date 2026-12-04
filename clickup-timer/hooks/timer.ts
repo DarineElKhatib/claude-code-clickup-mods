@@ -17,6 +17,8 @@ export const statusText = (timer: Timer | null, now: number, verdict?: Verdict):
   if (!timer) return '⏱ no ClickUp timer running'
   const minutes = Math.max(0, Math.floor((now - timer.start) / 60_000))
   const line = `${timer.task} · ${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
+  // Past a working day the timer was more likely forgotten than worked: that outranks the judge.
+  if (minutes >= 8 * 60) return `(｡•́︿•̀｡) ${line} · did you forget to stop it?`
   if (verdict === 'off') return `(｡•́︿•̀｡) ${line} · is this what you are working on?`
   return `${verdict === 'on' ? '(｡◕‿◕｡)' : '(｡•_•｡)'} ${line}`
 }

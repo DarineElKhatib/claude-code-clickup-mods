@@ -13,6 +13,12 @@ The face is the mod's opinion of whether what you ask Claude looks like that tas
 (｡•́︿•̀｡) Fix login redirect · 1h 23m · is this what you are working on?
 ```
 
+A timer that has run eight hours or more was probably forgotten, so the line asks, whatever the face was:
+
+```
+(｡•́︿•̀｡) Fix login redirect · 9h 40m · did you forget to stop it?
+```
+
 With no timer running there is nothing to judge, and the line says so, which is the reminder to start one:
 
 ```
