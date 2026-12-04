@@ -33,15 +33,15 @@ If you keep working with no timer, the third prompt you type raises a toast sayi
 
 ## Setup
 
+```
+/plugin install clickup-timer --marketplace DarineElKhatib/claude-code-clickup-mods
+```
+
 Installing asks for your **ClickUp API token**: in ClickUp, your avatar > Settings > Apps > API Token. It starts with `pk_` and is kept in your system's secure storage.
 
 The workspace is looked up from the token, once per session. If the token sees several workspaces, the first one is used.
 
 If the line reads `ClickUp answered 401`, the token is wrong.
-
-```
-/plugin install clickup-timer --marketplace DarineElKhatib/claude-code-clickup-mods
-```
 
 ## /timer
 
@@ -54,3 +54,12 @@ The line only reads the running timer. To answer the sad face without leaving th
 ```
 
 `/timer stop` stops the running timer. `/timer` with a task id or a task's link starts a timer on that task; a custom id such as `DEV-123` works too. These two are the only things the mod writes to ClickUp, and only when you type them.
+
+## Developing
+
+```
+claude plugin test clickup-timer
+claude plugin validate clickup-timer
+```
+
+Both run from the repository's root. The types for `claude-code` that `tsconfig.json` extends are not in the repository: Claude Code writes them to `.claude-plugin/types/` when it loads the plugin, for example with `claude --plugin-dir clickup-timer`.
