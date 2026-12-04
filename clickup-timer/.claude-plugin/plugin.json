@@ -6,8 +6,8 @@
   "author": {
     "name": "DarineElKhatib"
   },
-  "homepage": "https://github.com/DarineElKhatib/claude-code-pink-mods/tree/main/clickup-timer",
-  "repository": "https://github.com/DarineElKhatib/claude-code-pink-mods",
+  "homepage": "https://github.com/DarineElKhatib/claude-code-clickup-mods/tree/main/clickup-timer",
+  "repository": "https://github.com/DarineElKhatib/claude-code-clickup-mods",
   "displayName": "ClickUp Timer",
   "userConfig": {
     "apiToken": {

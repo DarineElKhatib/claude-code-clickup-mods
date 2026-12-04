@@ -1,0 +1,7 @@
+{
+  "name": "claude-code-clickup-mods",
+  "owner": { "name": "DarineElKhatib" },
+  "plugins": [
+    { "name": "clickup-timer", "source": "./clickup-timer" }
+  ]
+}

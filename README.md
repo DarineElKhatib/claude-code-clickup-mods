@@ -1,38 +1,29 @@
-# clickup-timer
+# claude-code-clickup-mods
 
-A line under the prompt with the ClickUp task you are tracking time on, and for how long.
+Plugins that bring ClickUp into Claude Code.
 
-```
-(｡•_•｡) Fix login redirect · 1h 23m
-```
+| Plugin | What it does |
+| --- | --- |
+| `clickup-timer` | A line under the prompt with the ClickUp task you are tracking time on and for how long, checked once a minute. A face beside it that is happy while your prompts look like that task and sad when they do not. Needs a ClickUp API token, see [clickup-timer/README.md](clickup-timer/README.md). |
 
-The face is the mod's opinion of whether what you ask Claude looks like that task. It starts neutral, turns happy when your prompts match the task, and sad when they look like other work:
+## Install
 
-```
-(｡◕‿◕｡) Fix login redirect · 1h 23m
-(｡•́︿•̀｡) Fix login redirect · 1h 23m · is this what you are working on?
-```
-
-With no timer running there is nothing to judge, and the line says so, which is the reminder to start one:
+At the prompt of a Claude Code terminal session:
 
 ```
-⏱ no ClickUp timer running
+/plugin install clickup-timer --marketplace DarineElKhatib/claude-code-clickup-mods
 ```
 
-Each prompt you type while a timer runs is judged by Claude's small fast model against the task's name, together with your two prompts before it and the name of the folder you are working in. That is one short model call per prompt, counted in the session's cost; with no timer running nothing is judged. It is a guess from the task's name alone, so a vague task name gets vague verdicts, and a "cannot tell" leaves the face as it was.
+Answer `y` to add the marketplace, then choose a scope (the user scope is first).
 
-It asks ClickUp's API once a minute, so starting, stopping or switching a timer shows up to a minute late. That check runs in the mod, not through Claude, and uses no tokens.
-
-## Setup
-
-Installing asks for your **ClickUp API token**: in ClickUp, your avatar > Settings > Apps > API Token. It starts with `pk_` and is kept in your system's secure storage.
-
-The workspace is looked up from the token, once per session. If the token sees several workspaces, the first one is used.
-
-If the line reads `ClickUp answered 401`, the token is wrong.
+From a shell:
 
 ```
-/plugin install clickup-timer --marketplace DarineElKhatib/claude-code-pink-mods
+claude plugin install clickup-timer --marketplace DarineElKhatib/claude-code-clickup-mods
 ```
 
-It only reads the running timer. It does not start or stop one.
+In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `DarineElKhatib/claude-code-clickup-mods`, then Add plugin.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
