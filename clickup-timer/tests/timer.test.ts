@@ -53,6 +53,11 @@ describe('clickup-timer', () => {
       const posted: { url: string; body: string }[] = []
       let running: string | null = 'Fix login'
       on('command.register', () => ({ value: { command: 'timer' } }))
+      const toasts: (string | undefined)[] = []
+      on('ui.toast', (_, e) => {
+        toasts.push(e.text)
+        return { value: undefined }
+      })
       // The check and the judge run unawaited: the test waits for the line each ends with.
       let done = () => {}
       const line = () => new Promise<void>(resolve => (done = resolve))
@@ -120,6 +125,13 @@ describe('clickup-timer', () => {
       ])
       expect(shown.at(-1)).toBe('⏱ no ClickUp timer running')
       expect((await $.command.run({ ...slash, command: 'timer', args: '' })).text).toContain('Usage')
+
+      // With a timer running nothing was nudged; without one, the third prompt is, and only that one.
+      expect(toasts).toEqual([])
+      for (const text of ['one', 'two']) await $.prompt.submit({ ...typed, text })
+      expect(toasts).toEqual([])
+      for (const text of ['three', 'four']) await $.prompt.submit({ ...typed, text })
+      expect(toasts).toEqual(['No ClickUp timer running: /timer <task id or link> starts one'])
     },
   )
 })

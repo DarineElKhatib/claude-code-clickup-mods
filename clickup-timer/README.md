@@ -29,6 +29,8 @@ Each prompt you type while a timer runs is judged by Claude's small fast model a
 
 It asks ClickUp's API once a minute, so starting, stopping or switching a timer shows up to a minute late. That check runs in the mod, not through Claude, and uses no tokens.
 
+If you keep working with no timer, the third prompt you type raises a toast saying so, once. It is said again only after a timer has run and stopped.
+
 ## Setup
 
 Installing asks for your **ClickUp API token**: in ClickUp, your avatar > Settings > Apps > API Token. It starts with `pk_` and is kept in your system's secure storage.

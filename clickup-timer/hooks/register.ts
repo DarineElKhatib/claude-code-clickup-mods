@@ -13,6 +13,8 @@ let prompts: string[] = []
 let folder = ''
 let hasToldFailure = false
 let token = ''
+// Prompts typed since ClickUp last said no timer runs; undefined while what ClickUp says is unknown.
+let untimed: number | undefined
 
 const show = async ($: EngineInterface) => $.ui.status(statusText(timer, await $.clock.now(), verdict))
 
@@ -24,12 +26,15 @@ const check = async ($: EngineInterface) => {
     const teams = workspaceId === undefined ? await ask($, API) : undefined
     if (teams?.ok) workspaceId = toWorkspaceId(teams.text)
     const res = teams && workspaceId === undefined ? teams : await ask($, `${API}/${encodeURIComponent(String(workspaceId))}/time_entries/current`)
+    if (!res.ok || res === teams) untimed = undefined
     if (!res.ok) return $.ui.status(`⏱ ClickUp answered ${res.status}: check the token`)
     if (res === teams) return $.ui.status('⏱ ClickUp: this token sees no workspace')
     const now = toTimer(res.text)
     // Another task, or none: the old verdict says nothing about it.
     if (now?.task !== timer?.task) verdict = undefined
     timer = now
+    // A timer ends the count, so the next stretch without one is nudged afresh.
+    untimed = now ? undefined : (untimed ?? 0)
     await show($)
   } catch {
     // Offline or a bad body: keep the last line, the next poll tries again.
@@ -74,6 +79,8 @@ export const register: Register = (on, options) => {
     if (!e.command && !e.isMeta) {
       // A lone "do that" means little: the judge reads the last three.
       prompts = [...prompts, e.text].slice(-3)
+      // The line alone is easy to stop seeing: said once, on the third prompt of work nobody is timing.
+      if (untimed !== undefined && ++untimed === 3) $.ui.toast('No ClickUp timer running: /timer <task id or link> starts one')
       // Unawaited: the prompt never waits on the judge, and with no timer nothing is spent.
       if (judged)
         void $.model
