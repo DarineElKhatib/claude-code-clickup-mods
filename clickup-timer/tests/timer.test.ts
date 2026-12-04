@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { judgeText, statusText, toTimer, toWorkspaceId } from '../hooks/timer'
+import { judgeText, statusText, toTaskId, toTimer, toWorkspaceId } from '../hooks/timer'
 
 const START = 1_700_000_000_000
 
@@ -32,6 +32,12 @@ describe('clickup-timer', () => {
     expect(judgeText('Fix login', 'shop-api', ['a', 'x'.repeat(600)])).toBe(`Timed task: "Fix login"\nProject folder the person is working in: "shop-api"\nWhat the person asked their coding assistant, latest last:\n- a\n- ${'x'.repeat(500)}`)
   })
 
+  test('a task is named by its id or its link', async () => {
+    expect(toTaskId('86abc123')).toBe('86abc123')
+    expect(toTaskId('https://app.clickup.com/t/86abc123')).toBe('86abc123')
+    expect(toTaskId('https://app.clickup.com/t/42/DEV-123?comment=9')).toBe('DEV-123')
+  })
+
   test('the workspace is the first one the token sees', async () => {
     expect(toWorkspaceId(JSON.stringify({ teams: [{ id: '42', name: 'Mine' }, { id: '7' }] }))).toBe('42')
     expect(toWorkspaceId(JSON.stringify({ teams: [] }))).toBe(undefined)
@@ -44,6 +50,9 @@ describe('clickup-timer', () => {
       const asked: { url: string; token?: string }[] = []
       const shown: (string | undefined)[] = []
       const judged: string[] = []
+      const posted: { url: string; body: string }[] = []
+      let running: string | null = 'Fix login'
+      on('command.register', () => ({ value: { command: 'timer' } }))
       // The check and the judge run unawaited: the test waits for the line each ends with.
       let done = () => {}
       const line = () => new Promise<void>(resolve => (done = resolve))
@@ -60,7 +69,12 @@ describe('clickup-timer', () => {
       on('clock.now', () => ({ value: START + 83 * 60_000 }))
       on('http.fetch', (_, e) => {
         asked.push({ url: e.url, token: e.init?.headers?.Authorization })
-        const body = e.url.endsWith('/team') ? { teams: [{ id: '42' }] } : { data: { start: String(START), task: { name: 'Fix login' } } }
+        if (e.init?.method === 'POST') {
+          posted.push({ url: e.url, body: String(e.init.body) })
+          running = e.url.includes('/stop') ? null : 'Draw the cat'
+          return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
+        }
+        const body = e.url.endsWith('/team') ? { teams: [{ id: '42' }] } : { data: running && { start: String(START), task: { name: running } } }
         return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(body) } }
       })
       on('ui.status', (_, e) => {
@@ -94,6 +108,18 @@ describe('clickup-timer', () => {
       expect(judged.length).toBe(2)
       expect(judged[1]).toContain('"shop-api"')
       expect(judged[1]).not.toContain('reload')
+
+      // /timer writes to ClickUp, then shows what ClickUp says is running.
+      const slash = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
+      const entries = 'https://api.clickup.com/api/v2/team/42/time_entries'
+      expect(await $.command.run({ ...slash, command: 'timer', args: 'https://app.clickup.com/t/42/DEV-7' })).toMatchObject({ text: 'Timing Draw the cat.' })
+      expect(await $.command.run({ ...slash, command: 'timer', args: 'stop' })).toMatchObject({ text: 'No ClickUp timer running.' })
+      expect(posted).toEqual([
+        { url: `${entries}/start?custom_task_ids=true&team_id=42`, body: '{"tid":"DEV-7"}' },
+        { url: `${entries}/stop`, body: '{}' },
+      ])
+      expect(shown.at(-1)).toBe('⏱ no ClickUp timer running')
+      expect((await $.command.run({ ...slash, command: 'timer', args: '' })).text).toContain('Usage')
     },
   )
 })

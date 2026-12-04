@@ -30,6 +30,9 @@ export const VERDICTS = ['on the timed task', 'on something else', 'cannot tell'
 export const judgeText = (task: string, folder: string, prompts: readonly string[]): string =>
   `Timed task: "${task}"\nProject folder the person is working in: "${folder}"\nWhat the person asked their coding assistant, latest last:\n${prompts.map(p => `- ${p.slice(0, 500)}`).join('\n')}`
 
+/** The task `/timer <task>` names: an id as typed, or the last part of a ClickUp task link. */
+export const toTaskId = (typed: string): string => typed.split(/[?#]/)[0]?.split('/').filter(Boolean).at(-1) ?? ''
+
 /** Reads ClickUp's "workspaces" response body. */
 // shortcut: takes the first workspace the token sees, add a workspace option if you track time in several.
 export const toWorkspaceId = (body: string): string | undefined => (JSON.parse(body) as { teams?: { id?: string }[] }).teams?.[0]?.id

@@ -41,4 +41,14 @@ If the line reads `ClickUp answered 401`, the token is wrong.
 /plugin install clickup-timer --marketplace DarineElKhatib/claude-code-clickup-mods
 ```
 
-It only reads the running timer. It does not start or stop one.
+## /timer
+
+The line only reads the running timer. To answer the sad face without leaving the terminal:
+
+```
+/timer stop
+/timer 86abc123
+/timer https://app.clickup.com/t/86abc123
+```
+
+`/timer stop` stops the running timer. `/timer` with a task id or a task's link starts a timer on that task; a custom id such as `DEV-123` works too. These two are the only things the mod writes to ClickUp, and only when you type them.
