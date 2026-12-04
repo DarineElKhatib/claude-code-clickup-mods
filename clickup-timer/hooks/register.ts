@@ -26,12 +26,19 @@ const check = async ($: EngineInterface) => {
     const teams = workspaceId === undefined ? await ask($, API) : undefined
     if (teams?.ok) workspaceId = toWorkspaceId(teams.text)
     const res = teams && workspaceId === undefined ? teams : await ask($, `${API}/${encodeURIComponent(String(workspaceId))}/time_entries/current`)
-    if (!res.ok || res === teams) untimed = undefined
-    if (!res.ok) return $.ui.status(`⏱ ClickUp answered ${res.status}: check the token`)
+    if (res === teams) untimed = undefined
+    if (!res.ok) {
+      // What ran before the error may not run now: nothing is shown or judged as if it did.
+      timer = null
+      verdict = undefined
+      // No timer is a guess now, so the count stops; one already nudged stays nudged.
+      if (untimed !== undefined && untimed < 3) untimed = undefined
+      return $.ui.status(`⏱ ClickUp answered ${res.status}${res.status === 401 ? ': check the token' : ''}`)
+    }
     if (res === teams) return $.ui.status('⏱ ClickUp: this token sees no workspace')
     const now = toTimer(res.text)
     // Another task, or none: the old verdict says nothing about it.
-    if (now?.task !== timer?.task) verdict = undefined
+    if (now?.id !== timer?.id) verdict = undefined
     timer = now
     // A timer ends the count, so the next stretch without one is nudged afresh.
     untimed = now ? undefined : (untimed ?? 0)
@@ -56,6 +63,7 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'timer' }, async ($, e) => {
     const typed = e.args.trim()
+    const isStop = typed.toLowerCase() === 'stop'
     if (!typed) return { text: 'Usage: /timer stop, or /timer <task id or ClickUp task link>' }
     try {
       if (workspaceId === undefined) await check($)
@@ -63,7 +71,7 @@ export const register: Register = (on, options) => {
       const entries = `${API}/${encodeURIComponent(workspaceId)}/time_entries`
       const tid = toTaskId(typed)
       // An id with a dash is a custom one (DEV-123), which ClickUp only reads when told so.
-      const res = typed === 'stop' ? await ask($, `${entries}/stop`, {}) : await ask($, `${entries}/start${tid.includes('-') ? `?custom_task_ids=true&team_id=${encodeURIComponent(workspaceId)}` : ''}`, { tid })
+      const res = isStop ? await ask($, `${entries}/stop`, {}) : await ask($, `${entries}/start${tid.includes('-') ? `?custom_task_ids=true&team_id=${encodeURIComponent(workspaceId)}` : ''}`, { tid })
       if (!res.ok) return { text: `ClickUp answered ${res.status}: ${res.text.slice(0, 200)}` }
       // The line is redrawn from ClickUp itself, so it shows what ClickUp took, not what was typed.
       await check($)
@@ -87,7 +95,7 @@ export const register: Register = (on, options) => {
           .classify(judgeText(judged.task, folder, prompts), VERDICTS)
           .then(said => {
             // "cannot tell", or a timer that changed meanwhile, keeps the face as it was.
-            if (timer?.task !== judged.task || said === undefined || said === VERDICTS[2]) return
+            if (timer?.id !== judged.id || said === undefined || said === VERDICTS[2]) return
             verdict = said === VERDICTS[1] ? 'off' : 'on'
             return show($)
           })

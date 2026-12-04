@@ -6,14 +6,14 @@ const START = 1_700_000_000_000
 
 describe('clickup-timer', () => {
   test('reads the running entry, or none', async () => {
-    expect(toTimer(JSON.stringify({ data: { start: String(START), duration: -5, task: { id: 'a1', name: 'Fix login' } } }))).toEqual({ task: 'Fix login', start: START })
-    expect(toTimer(JSON.stringify({ data: { start: String(START), task: null, description: 'standup' } }))).toEqual({ task: 'standup', start: START })
+    expect(toTimer(JSON.stringify({ data: { id: 't1', start: String(START), duration: -5, task: { id: 'a1', name: 'Fix login' } } }))).toEqual({ id: 't1', task: 'Fix login', start: START })
+    expect(toTimer(JSON.stringify({ data: { id: 't2', start: String(START), task: null, description: 'standup' } }))).toEqual({ id: 't2', task: 'standup', start: START })
     expect(toTimer(JSON.stringify({ data: null }))).toBe(null)
     expect(toTimer('{}')).toBe(null)
   })
 
   test('the line names the task and the time on it', async () => {
-    const timer = { task: 'Fix login', start: START }
+    const timer = { id: 't1', task: 'Fix login', start: START }
     expect(statusText(timer, START + 59_000)).toBe('(｡•_•｡) Fix login · 0h 00m')
     expect(statusText(timer, START + 83 * 60_000)).toBe('(｡•_•｡) Fix login · 1h 23m')
     expect(statusText(timer, START + 83 * 60_000, 'on')).toBe('(｡◕‿◕｡) Fix login · 1h 23m')
@@ -79,7 +79,7 @@ describe('clickup-timer', () => {
           running = e.url.includes('/stop') ? null : 'Draw the cat'
           return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
         }
-        const body = e.url.endsWith('/team') ? { teams: [{ id: '42' }] } : { data: running && { start: String(START), task: { name: running } } }
+        const body = e.url.endsWith('/team') ? { teams: [{ id: '42' }] } : { data: running && { id: running, start: String(START), task: { name: running } } }
         return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(body) } }
       })
       on('ui.status', (_, e) => {
@@ -118,7 +118,7 @@ describe('clickup-timer', () => {
       const slash = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
       const entries = 'https://api.clickup.com/api/v2/team/42/time_entries'
       expect(await $.command.run({ ...slash, command: 'timer', args: 'https://app.clickup.com/t/42/DEV-7' })).toMatchObject({ text: 'Timing Draw the cat.' })
-      expect(await $.command.run({ ...slash, command: 'timer', args: 'stop' })).toMatchObject({ text: 'No ClickUp timer running.' })
+      expect(await $.command.run({ ...slash, command: 'timer', args: 'Stop' })).toMatchObject({ text: 'No ClickUp timer running.' })
       expect(posted).toEqual([
         { url: `${entries}/start?custom_task_ids=true&team_id=42`, body: '{"tid":"DEV-7"}' },
         { url: `${entries}/stop`, body: '{}' },
@@ -132,6 +132,56 @@ describe('clickup-timer', () => {
       expect(toasts).toEqual([])
       for (const text of ['three', 'four']) await $.prompt.submit({ ...typed, text })
       expect(toasts).toEqual(['No ClickUp timer running: /timer <task id or link> starts one'])
+    },
+  )
+
+  test(
+    'an error from ClickUp is shown as it is, and the timer before it is no longer judged',
+    { options: { apiToken: 'pk_test' } },
+    async ($, on) => {
+      const shown: (string | undefined)[] = []
+      let judged = 0
+      let status = 200
+      let done = () => {}
+      const line = () => new Promise<void>(resolve => (done = resolve))
+      on('command.register', () => ({ value: { command: 'timer' } }))
+      on('prompt.submit', (_, e) => ({ text: e.text }))
+      on('session.start', (_, e) => ({ cwd: e.cwd }))
+      on('clock.every', () => ({ deny: 'no polling in this test' }))
+      on('clock.now', () => ({ value: START }))
+      on('model.classify', () => {
+        judged++
+        return { value: 'on the timed task' }
+      })
+      on('http.fetch', (_, e) => {
+        const body = e.url.endsWith('/team') ? { teams: [{ id: '42' }] } : { data: { id: 't1', start: String(START), task: { name: 'Fix login' } } }
+        return { value: { status, ok: status === 200, headers: {}, text: JSON.stringify(body) } }
+      })
+      on('ui.status', (_, e) => {
+        shown.push(e.text)
+        done()
+        return { value: undefined }
+      })
+
+      // Each session start checks ClickUp once.
+      const start = async () => {
+        const settled = line()
+        await $.session.start({ cwd: '/work/shop-api', surface: 'terminal', isInteractive: true })
+        await settled
+      }
+      await start()
+      expect(shown.at(-1)).toBe('(｡•_•｡) Fix login · 0h 00m')
+
+      status = 500
+      await start()
+      expect(shown.at(-1)).toBe('⏱ ClickUp answered 500')
+      status = 401
+      await start()
+      expect(shown.at(-1)).toBe('⏱ ClickUp answered 401: check the token')
+
+      await $.prompt.submit({ wait: false, origin: { kind: 'composer' }, text: 'the login redirect loops' })
+      expect(judged).toBe(0)
+      expect(shown.at(-1)).toBe('⏱ ClickUp answered 401: check the token')
     },
   )
 })

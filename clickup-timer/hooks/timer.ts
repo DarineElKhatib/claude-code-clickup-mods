@@ -1,13 +1,13 @@
-/** The running time entry: its task's name and when it started, ms since the epoch. */
-export type Timer = { task: string; start: number }
+/** The running time entry: its id, its task's name and when it started, ms since the epoch. */
+export type Timer = { id: string; task: string; start: number }
 
 /** Reads ClickUp's "current time entry" response body; null when no timer runs. */
 export const toTimer = (body: string): Timer | null => {
-  const data = (JSON.parse(body) as { data?: { start?: string | number; task?: { name?: string }; description?: string } | null }).data
+  const data = (JSON.parse(body) as { data?: { id?: string; start?: string | number; task?: { name?: string }; description?: string } | null }).data
   const start = Number(data?.start)
   if (!data || !Number.isFinite(start)) return null
   // A timer can run with no task attached: fall back to its description.
-  return { task: data.task?.name || data.description || 'no task', start }
+  return { id: String(data.id), task: data.task?.name || data.description || 'no task', start }
 }
 
 /** What the judge last said of the prompts: on the timed task, off it, or nothing yet. */
