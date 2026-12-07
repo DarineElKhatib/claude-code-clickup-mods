@@ -57,7 +57,7 @@ export const register: Register = (on, options) => {
     // A prompt like "still broken" names no work: the folder's name often does.
     folder = e.cwd.split(/[\\/]/).filter(Boolean).at(-1) ?? ''
     await $.command.register({ name: 'timer', description: 'Stop the ClickUp timer, or start it on another task', argumentHint: 'stop | <task id or link>' })
-    await $.command.register({ name: 'plan', description: 'Show your latest ClickUp daily plan, the task you are timing marked' })
+    await $.command.register({ name: 'today', description: 'Show your latest ClickUp daily plan, the task you are timing marked' })
     // shortcut: the line is up to a minute behind ClickUp, poll faster or tick locally if that matters.
     poll ??= $.clock.every(60_000, () => void check($))
     void check($)
@@ -84,7 +84,7 @@ export const register: Register = (on, options) => {
     }
   })
 
-  on('command.run', { command: 'plan' }, async $ => {
+  on('command.run', { command: 'today' }, async $ => {
     try {
       // Asked afresh: the mark follows the timer, which the line may be a minute behind on.
       await check($)
