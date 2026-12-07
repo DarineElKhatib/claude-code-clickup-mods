@@ -6,7 +6,7 @@ const START = 1_700_000_000_000
 
 describe('clickup-timer', () => {
   test('reads the running entry, or none', async () => {
-    expect(toTimer(JSON.stringify({ data: { id: 't1', start: String(START), duration: -5, task: { id: 'a1', name: 'Fix login' } } }))).toEqual({ id: 't1', task: 'Fix login', start: START })
+    expect(toTimer(JSON.stringify({ data: { id: 't1', start: String(START), duration: -5, task: { id: 'a1', name: 'Fix login' } } }))).toEqual({ id: 't1', task: 'Fix login', start: START, taskId: 'a1' })
     expect(toTimer(JSON.stringify({ data: { id: 't2', start: String(START), task: null, description: 'standup' } }))).toEqual({ id: 't2', task: 'standup', start: START })
     expect(toTimer(JSON.stringify({ data: null }))).toBe(null)
     expect(toTimer('{}')).toBe(null)
