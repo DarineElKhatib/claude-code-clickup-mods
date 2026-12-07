@@ -55,6 +55,19 @@ The line only reads the running timer. To answer the sad face without leaving th
 
 `/timer stop` stops the running timer. `/timer` with a task id or a task's link starts a timer on that task; a custom id such as `DEV-123` works too. These two are the only things the mod writes to ClickUp, and only when you type them.
 
+## /plan
+
+If you write a daily plan as a ClickUp task in the status `daily plan`, `/plan` finds and prints the latest one due by today, with the task you are tracking time on marked:
+
+```
+Form Submission - #2026-12-07 · https://app.clickup.com/t/abc
+· 09:30 - 10:15  Check why forecasting does so many runs
+▶ 10:15 - 11:30  Step 4: links design decisions
+Fallback: Deployment and validation; Test transcript signals; Charts (+24 more)
+```
+
+There is nothing to set up. The plan is the task assigned to you, in the status `daily plan`, with the latest due date up to today, wherever in the workspace it is, so before today's is written you see the last one. The mark goes by the task links in the plan, so a timer on a task the plan does not link, such as a subtask, marks nothing. Blocks are the description's `HH:MM - HH:MM: ...` lines and fallback tasks its bullets; a description written any other way is printed as it is.
+
 ## Developing
 
 ```

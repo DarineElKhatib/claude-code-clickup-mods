@@ -2,6 +2,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { judgeText, statusText, toTaskId, toTimer, toWorkspaceId, VERDICTS } from './timer'
 import type { Timer, Verdict } from './timer'
+import { planText, toPlan, toUserId } from './plan'
 
 const API = 'https://api.clickup.com/api/v2/team'
 
@@ -13,6 +14,7 @@ let prompts: string[] = []
 let folder = ''
 let hasToldFailure = false
 let token = ''
+let userId: number | undefined
 // Prompts typed since ClickUp last said no timer runs; undefined while what ClickUp says is unknown.
 let untimed: number | undefined
 
@@ -55,6 +57,7 @@ export const register: Register = (on, options) => {
     // A prompt like "still broken" names no work: the folder's name often does.
     folder = e.cwd.split(/[\\/]/).filter(Boolean).at(-1) ?? ''
     await $.command.register({ name: 'timer', description: 'Stop the ClickUp timer, or start it on another task', argumentHint: 'stop | <task id or link>' })
+    await $.command.register({ name: 'plan', description: 'Show your latest ClickUp daily plan, the task you are timing marked' })
     // shortcut: the line is up to a minute behind ClickUp, poll faster or tick locally if that matters.
     poll ??= $.clock.every(60_000, () => void check($))
     void check($)
@@ -76,6 +79,26 @@ export const register: Register = (on, options) => {
       // The line is redrawn from ClickUp itself, so it shows what ClickUp took, not what was typed.
       await check($)
       return { text: timer ? `Timing ${timer.task}.` : 'No ClickUp timer running.' }
+    } catch (error) {
+      return { text: `ClickUp could not be reached (${error instanceof Error ? error.message : String(error)})` }
+    }
+  })
+
+  on('command.run', { command: 'plan' }, async $ => {
+    try {
+      // Asked afresh: the mark follows the timer, which the line may be a minute behind on.
+      await check($)
+      if (workspaceId === undefined) return { text: 'ClickUp could not be reached: see the line under the prompt.' }
+      // Whose plans: asked once, without it a teammate's plan could be shown.
+      const me = userId === undefined ? await ask($, 'https://api.clickup.com/api/v2/user') : undefined
+      if (me?.ok) userId = toUserId(me.text)
+      if (userId === undefined) return { text: `ClickUp did not say who this token belongs to (${me?.status})` }
+      // The latest plan due by tonight: today's, or the last one made while today's is not written yet.
+      const until = new Date(await $.clock.now()).setHours(23, 59, 59, 999)
+      const res = await ask($, `${API}/${encodeURIComponent(workspaceId)}/task?statuses%5B%5D=daily%20plan&assignees%5B%5D=${userId}&include_closed=true&include_markdown_description=true&due_date_gt=${until - 7 * 86_400_000}&due_date_lt=${until}`)
+      if (!res.ok) return { text: `ClickUp answered ${res.status}: ${res.text.slice(0, 200)}` }
+      const plan = toPlan(res.text)
+      return { text: plan ? planText(plan, timer?.taskId) : 'No task of yours in status "daily plan" is due in the last week.' }
     } catch (error) {
       return { text: `ClickUp could not be reached (${error instanceof Error ? error.message : String(error)})` }
     }
