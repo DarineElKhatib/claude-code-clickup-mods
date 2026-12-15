@@ -61,10 +61,12 @@ If you write a daily plan as a ClickUp task in the status `daily plan`, `/today`
 
 ```
 Form Submission - #2026-12-07 · https://app.clickup.com/t/abc
-· 09:30 - 10:15  Check why forecasting does so many runs
-▶ 10:15 - 11:30  Step 4: links design decisions
-Fallback: Deployment and validation; Test transcript signals; Charts (+24 more)
+· 09:30 - 10:15  Check why forecasting does so many runs [86abc123]
+▶ 10:15 - 11:30  Step 4: links design decisions [86abc456]
+Fallback: Deployment and validation [86abc789]; Test transcript signals [86abd012]; Charts [86abd345] (+24 more)
 ```
+
+The id in brackets after an entry is its task's: `/timer 86abc123` starts the timer on it.
 
 There is nothing to set up. The plan is the task assigned to you, in the status `daily plan`, with the latest due date up to today, wherever in the workspace it is, so before today's is written you see the last one. The mark goes by the task links in the plan, so a timer on a task the plan does not link, such as a subtask, marks nothing. Blocks are the description's `HH:MM - HH:MM: ...` lines and fallback tasks its bullets; a description written any other way is printed as it is.
 

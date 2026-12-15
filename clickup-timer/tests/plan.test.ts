@@ -29,13 +29,13 @@ describe('daily plan', () => {
 
   test('blocks are cut to what to do, the timed task marked', async () => {
     expect(planText({ name: 'Plan', url: 'u', text: TEXT }, 'a1')).toBe(
-      ['Plan · u', '▶ 09:30 - 10:15  Check why forecasting does so many runs', '· 13:00 - 13:30  Lunch', '· 13:30 - 14:15  Step 5: parsed_payload', 'Fallback: Charts; Deployment and validation; Bee (+1 more)'].join('\n'),
+      ['Plan · u', '▶ 09:30 - 10:15  Check why forecasting does so many runs [a1]', '· 13:00 - 13:30  Lunch', '· 13:30 - 14:15  Step 5: parsed_payload [a2]', 'Fallback: Charts [a3]; Deployment and validation [a4]; Bee [a5] (+1 more)'].join('\n'),
     )
     // No timer, or one on a task the plan does not link: nothing is marked.
     expect(planText({ name: 'Plan', url: 'u', text: TEXT })).not.toContain('▶')
     expect(planText({ name: 'Plan', url: 'u', text: TEXT }, 'a')).not.toContain('▶')
     // A timed fallback task is named even when the short list cuts it.
-    expect(planText({ name: 'Plan', url: 'u', text: TEXT }, 'a6').split('\n').slice(-2)).toEqual(['▶ Fallback: Sea', 'Fallback: Charts; Deployment and validation; Bee (+1 more)'])
+    expect(planText({ name: 'Plan', url: 'u', text: TEXT }, 'a6').split('\n').slice(-2)).toEqual(['▶ Fallback: Sea [a6]', 'Fallback: Charts [a3]; Deployment and validation [a4]; Bee [a5] (+1 more)'])
     expect(planText({ name: 'Plan', url: 'u', text: 'just notes' }, 'a1')).toBe('Plan · u\njust notes')
   })
 })
